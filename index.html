@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-font="serif">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LuminaRead — Baca Buku EPUB Online Gratis di Browser</title>
+  <meta name="description" content="LuminaRead adalah pembaca buku EPUB online gratis berbasis web. Baca file .epub dari komputer atau tautan URL langsung di browser dengan tema Terang/Sepia/Gelap, highlight, catatan, bookmark, pencarian teks, dan Text-to-Speech." />
+  <meta name="keywords" content="baca epub online, epub reader web, pembaca buku epub, buka file epub di browser, ebook reader indonesia, epub viewer gratis" />
+  <meta name="author" content="LuminaRead" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#f7f4ee" />
+
+  <!-- Open Graph & Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:site_name" content="LuminaRead" />
+  <meta property="og:title" content="LuminaRead — Baca Buku EPUB Online Gratis di Browser" />
+  <meta property="og:description" content="Pembaca file .epub modern 100% di browser. Mendukung rak buku lokal, buka EPUB dari URL, tema baca nyaman, highlight & catatan, pencarian teks, dan Text-to-Speech." />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="LuminaRead — Baca Buku EPUB Online Gratis di Browser" />
+  <meta name="twitter:description" content="Baca file buku .epub dari komputer atau URL online langsung di browser tanpa instalasi." />
+
+  <!-- Structured Data (JSON-LD) for Search Engines -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LuminaRead",
+    "alternateName": "LuminaRead EPUB Reader",
+    "description": "Aplikasi web gratis untuk membaca buku digital format EPUB 2 dan EPUB 3 dari file lokal maupun URL online langsung di browser.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "inLanguage": "id",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "IDR"
+    },
+    "featureList": [
+      "Membaca file EPUB 2 dan EPUB 3 langsung di browser",
+      "Membuka buku EPUB dari tautan URL online",
+      "Perpustakaan lokal tersimpan otomatis dengan IndexedDB",
+      "Tema Terang, Sepia, Gelap, dan Malam",
+      "Mode 1 halaman, 2 halaman, dan gulir kontinyu",
+      "Daftar isi, bookmark, highlight 4 warna, dan catatan pribadi",
+      "Pencarian teks penuh di seluruh bab",
+      "Text-to-Speech (baca buku dengan suara browser)"
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Cpath d='M16 20c8-3 13-1 16 4 3-5 8-7 16-4v25c-8-3-13-1-16 4-3-5-8-7-16-4V20z' fill='none' stroke='%23fbbf24' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cline x1='32' y1='24' x2='32' y2='49' stroke='%23fbbf24' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+  <link rel="stylesheet" href="styles/reader.css" />
+  <style id="epub-book-style"></style>
+</head>
+<body>
+  <!-- ==================== LIBRARY VIEW ==================== -->
+  <div id="library-view" class="library-view">
+    <header class="lib-header">
+      <div class="lib-header-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-name">LuminaRead</h1>
+            <p class="brand-tagline">Perpustakaan &amp; Pembaca EPUB Online</p>
+          </div>
+        </div>
+
+        <div class="lib-actions">
+          <button type="button" id="btn-sample-book" class="btn btn-ghost" title="Buka buku contoh bawaan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Buku Contoh</span>
+          </button>
+          <button type="button" id="btn-open-url" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Buka dari URL</span>
+          </button>
+          <button type="button" id="btn-upload-book" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Buka File EPUB</span>
+          </button>
+          <button type="button" id="btn-lib-theme" class="icon-btn" title="Ganti tema tampilan" aria-label="Ganti tema">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden />
+        </div>
+      </div>
+    </header>
+
+    <main class="lib-main">
+      <section class="lib-toolbar" aria-label="Filter dan pencarian rak buku">
+        <div class="lib-toolbar-left">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="lib-search" placeholder="Cari judul buku atau penulis..." autocomplete="off" />
+          </div>
+          <div class="filter-pills" role="group" aria-label="Filter status baca">
+            <button type="button" class="pill is-active" data-lib-filter="all">Semua</button>
+            <button type="button" class="pill" data-lib-filter="reading">Sedang Dibaca</button>
+            <button type="button" class="pill" data-lib-filter="new">Baru</button>
+            <button type="button" class="pill" data-lib-filter="finished">Selesai</button>
+          </div>
+        </div>
+        <div class="lib-toolbar-right">
+          <span id="library-stats" class="lib-stats">Memuat perpustakaan...</span>
+          <select id="lib-sort" class="select-input" aria-label="Urutkan buku">
+            <option value="recent">Terakhir Dibaca</option>
+            <option value="added">Terbaru Ditambahkan</option>
+            <option value="title">Judul A–Z</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="library-empty" class="empty-state" hidden>
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              <line x1="9" y1="7" x2="16" y2="7" />
+              <line x1="9" y1="11" x2="14" y2="11" />
+            </svg>
+          </div>
+          <h2>Rak Buku Anda Masih Kosong</h2>
+          <p>
+            Seret &amp; lepaskan file <strong>.epub</strong> ke mana saja di halaman ini, pilih dari komputer,
+            buka dari tautan URL online, atau coba buku contoh bawaan sekarang.
+          </p>
+          <div class="empty-actions">
+            <button type="button" id="btn-sample-empty" class="btn btn-primary btn-lg">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Coba Buku Contoh</span>
+            </button>
+            <button type="button" id="btn-upload-empty" class="btn btn-secondary btn-lg">
+              <span>Pilih File .EPUB</span>
+            </button>
+            <button type="button" id="btn-url-empty" class="btn btn-ghost btn-lg">
+              <span>Buka dari URL Online</span>
+            </button>
+          </div>
+          <div class="feature-highlights">
+            <span>100% Privat di Browser</span>
+            <span>Tema Terang / Sepia / Gelap</span>
+            <span>Highlight &amp; Catatan</span>
+            <span>Text-to-Speech</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- No search match -->
+      <section id="library-no-match" class="no-match-state" hidden>
+        <p>Tidak ada buku yang cocok dengan pencarian atau filter Anda.</p>
+      </section>
+
+      <!-- Books Grid -->
+      <section id="book-grid" class="book-grid" aria-label="Daftar buku"></section>
+
+      <noscript>
+        <div class="noscript-banner">
+          Aktifkan JavaScript di browser Anda untuk membuka dan membaca file EPUB di LuminaRead.
+        </div>
+      </noscript>
+    </main>
+
+    <footer class="lib-footer">
+      <div class="lib-footer-inner">
+        <p class="lib-footer-summary">
+          <strong>LuminaRead</strong> — Pembaca buku <strong>EPUB online</strong> gratis langsung di browser.
+          Mendukung file <code>.epub</code> lokal maupun tautan URL, tema baca Terang/Sepia/Gelap/Malam,
+          Daftar Isi, Bookmark, Highlight &amp; Catatan, Pencarian Teks, serta Text-to-Speech secara privat di perangkat Anda.
+        </p>
+      </div>
+    </footer>
+
+    <!-- Fullscreen Drag & Drop Overlay -->
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-box">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <h3>Lepaskan File .EPUB di Sini</h3>
+        <p>Buku akan langsung diproses dan tersimpan di perpustakaan lokal Anda.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== READER VIEW ==================== -->
+  <div id="reader-view" class="reader-view" hidden>
+    <header class="reader-topbar">
+      <div class="reader-topbar-left">
+        <button type="button" id="btn-back-library" class="icon-btn" title="Kembali ke Perpustakaan" aria-label="Kembali ke Perpustakaan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <button type="button" id="btn-sidebar-toggle" class="icon-btn" title="Daftar Isi, Bookmark, Catatan & Cari" aria-label="Buka panel navigasi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="15" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="reader-topbar-center">
+        <span id="reader-book-title" class="reader-book-title"></span>
+        <span id="reader-chapter-label" class="reader-chapter-label"></span>
+      </div>
+
+      <div class="reader-topbar-right">
+        <button type="button" id="btn-bookmark" class="icon-btn" title="Tambah Bookmark (B)" aria-label="Bookmark">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button type="button" id="btn-tts-toggle" class="icon-btn" title="Baca dengan Suara (Text-to-Speech)" aria-label="Text-to-Speech">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button type="button" id="btn-settings-toggle" class="icon-btn icon-btn-text" title="Pengaturan Tampilan (Tema, Font, Layout)" aria-label="Pengaturan Tampilan">
+          <span>Aa</span>
+        </button>
+        <button type="button" id="btn-fullscreen" class="icon-btn hide-mobile" title="Layar Penuh" aria-label="Layar Penuh">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Text-to-Speech Floating Control Bar -->
+    <div id="tts-bar" class="tts-bar" hidden>
+      <div class="tts-bar-inner">
+        <div class="tts-controls">
+          <button type="button" id="tts-prev" class="icon-btn icon-btn-sm" title="Paragraf sebelumnya" aria-label="Paragraf sebelumnya">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>
+          </button>
+          <button type="button" id="tts-play-pause" class="btn btn-primary btn-tts-play" title="Putar" aria-label="Putar atau Jeda">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </button>
+          <button type="button" id="tts-stop" class="icon-btn icon-btn-sm" title="Berhenti" aria-label="Berhenti">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          </button>
+          <button type="button" id="tts-next" class="icon-btn icon-btn-sm" title="Paragraf berikutnya" aria-label="Paragraf berikutnya">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>
+          </button>
+        </div>
+
+        <span id="tts-status" class="tts-status">Siap membacakan</span>
+
+        <div class="tts-options">
+          <label class="tts-rate-label" title="Kecepatan suara">
+            <span id="tts-rate-val">1.0x</span>
+            <input type="range" id="tts-rate" min="0.6" max="2.0" step="0.1" value="1.0" />
+          </label>
+          <select id="tts-voice" class="select-input select-sm" aria-label="Pilih suara TTS">
+            <option value="">Suara Otomatis</option>
+          </select>
+          <button type="button" id="tts-close" class="icon-btn icon-btn-sm" title="Tutup panel suara" aria-label="Tutup panel suara">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Appearance Settings Popover -->
+    <div id="settings-popover" class="settings-popover" hidden role="dialog" aria-label="Pengaturan Tampilan">
+      <div class="setting-group">
+        <div class="setting-label">Tema Warna</div>
+        <div class="theme-grid">
+          <button type="button" class="theme-chip theme-chip-light" data-pref-theme="light">Terang</button>
+          <button type="button" class="theme-chip theme-chip-sepia" data-pref-theme="sepia">Sepia</button>
+          <button type="button" class="theme-chip theme-chip-dark" data-pref-theme="dark">Gelap</button>
+          <button type="button" class="theme-chip theme-chip-night" data-pref-theme="night">Malam</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Tata Letak Halaman</div>
+        <div class="segmented-control">
+          <button type="button" data-pref-layout="paginated-1">1 Hal</button>
+          <button type="button" data-pref-layout="paginated-2">2 Hal</button>
+          <button type="button" data-pref-layout="scroll">Gulir</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Jenis Huruf</div>
+        <div class="font-grid">
+          <button type="button" data-pref-font="serif">Serif</button>
+          <button type="button" data-pref-font="sans">Sans</button>
+          <button type="button" data-pref-font="georgia">Klasik</button>
+          <button type="button" data-pref-font="mono">Mono</button>
+          <button type="button" data-pref-font="accessible">Lega</button>
+        </div>
+      </div>
+
+      <div class="setting-group setting-row">
+        <div class="setting-label">Ukuran Huruf</div>
+        <div class="stepper">
+          <button type="button" id="font-size-dec" aria-label="Perkecil huruf">A-</button>
+          <span id="font-size-val">19px</span>
+          <button type="button" id="font-size-inc" aria-label="Perbesar huruf">A+</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-row">
+          <label class="setting-label" for="line-height-range">Jarak Baris</label>
+          <span id="line-height-val" class="setting-val">1.75</span>
+        </div>
+        <input type="range" id="line-height-range" min="1.3" max="2.2" step="0.05" value="1.75" />
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-row">
+          <label class="setting-label" for="page-width-range">Lebar Baca</label>
+          <span id="page-width-val" class="setting-val">740px</span>
+        </div>
+        <input type="range" id="page-width-range" min="520" max="980" step="20" value="740" />
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Perataan Teks</div>
+        <div class="segmented-control">
+          <button type="button" data-pref-align="left">Rata Kiri</button>
+          <button type="button" data-pref-align="justify">Rata Kanan-Kiri</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Sidebar (TOC, Bookmarks, Highlights, Search) -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+    <aside id="reader-sidebar" class="reader-sidebar" aria-label="Panel Navigasi Buku">
+      <div class="sidebar-header">
+        <div class="sidebar-tabs" role="tablist">
+          <button type="button" class="sidebar-tab is-active" data-sidebar-tab="toc" role="tab" aria-selected="true">Daftar Isi</button>
+          <button type="button" class="sidebar-tab" data-sidebar-tab="bookmarks" role="tab" aria-selected="false">Bookmark <span id="bookmarks-count"></span></button>
+          <button type="button" class="sidebar-tab" data-sidebar-tab="highlights" role="tab" aria-selected="false">Catatan <span id="highlights-count"></span></button>
+          <button type="button" class="sidebar-tab" data-sidebar-tab="search" role="tab" aria-selected="false">Cari</button>
+        </div>
+        <button type="button" id="btn-sidebar-close" class="icon-btn icon-btn-sm" aria-label="Tutup panel">&times;</button>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="sidebar-panel" data-sidebar-panel="toc">
+          <nav id="toc-tree" class="toc-tree" aria-label="Daftar Isi"></nav>
+        </div>
+
+        <div class="sidebar-panel" data-sidebar-panel="bookmarks" hidden>
+          <div id="bookmarks-list" class="annot-list"></div>
+        </div>
+
+        <div class="sidebar-panel" data-sidebar-panel="highlights" hidden>
+          <div id="highlights-list" class="annot-list"></div>
+        </div>
+
+        <div class="sidebar-panel" data-sidebar-panel="search" hidden>
+          <div class="sidebar-search-bar">
+            <input type="search" id="search-input" placeholder="Cari kata di dalam buku..." autocomplete="off" />
+            <button type="button" id="search-clear" class="icon-btn icon-btn-sm" hidden aria-label="Hapus pencarian">&times;</button>
+          </div>
+          <div id="search-summary" class="search-summary"></div>
+          <div id="search-results" class="search-results"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Reading Canvas -->
+    <main class="reader-main">
+      <button type="button" id="btn-prev-page" class="page-nav-btn page-nav-prev" title="Halaman sebelumnya (←)" aria-label="Halaman sebelumnya">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+
+      <div id="reader-viewport" class="reader-viewport is-paginated">
+        <div id="reader-stage" class="reader-stage">
+          <article id="epub-content" class="epub-chapter-body"></article>
+        </div>
+
+        <div id="scroll-chapter-footer" class="scroll-chapter-footer" hidden>
+          <button type="button" id="btn-scroll-prev" class="btn btn-secondary">← Bab Sebelumnya</button>
+          <button type="button" id="btn-scroll-next" class="btn btn-primary">Bab Berikutnya →</button>
+        </div>
+      </div>
+
+      <button type="button" id="btn-next-page" class="page-nav-btn page-nav-next" title="Halaman berikutnya (→)" aria-label="Halaman berikutnya">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </main>
+
+    <!-- Bottom Progress Bar -->
+    <footer class="reader-footer">
+      <span id="page-indicator" class="page-indicator">Hal. 1 / 1</span>
+      <input type="range" id="progress-slider" class="progress-slider" min="0" max="100" value="0" aria-label="Progres membaca" />
+      <span id="progress-percent" class="progress-percent">0%</span>
+    </footer>
+
+    <!-- Floating Text Selection Popover -->
+    <div id="selection-popover" class="selection-popover" hidden role="toolbar" aria-label="Aksi teks terpilih">
+      <button type="button" class="hl-dot hl-dot-yellow" data-hl-color="yellow" title="Sorot Kuning" aria-label="Highlight kuning"></button>
+      <button type="button" class="hl-dot hl-dot-green" data-hl-color="green" title="Sorot Hijau" aria-label="Highlight hijau"></button>
+      <button type="button" class="hl-dot hl-dot-blue" data-hl-color="blue" title="Sorot Biru" aria-label="Highlight biru"></button>
+      <button type="button" class="hl-dot hl-dot-pink" data-hl-color="pink" title="Sorot Merah Muda" aria-label="Highlight merah muda"></button>
+      <span class="popover-divider"></span>
+      <button type="button" class="popover-action" data-sel-action="note" title="Tambah catatan">Catatan</button>
+      <button type="button" class="popover-action" data-sel-action="copy" title="Salin teks">Salin</button>
+      <button type="button" class="popover-action" data-sel-action="speak" title="Bacakan dengan suara">Baca</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Open EPUB from Online URL Modal -->
+  <div id="url-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="url-modal-title">Buka EPUB dari URL Online</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-url-modal aria-label="Tutup">&times;</button>
+      </div>
+      <form id="url-form" class="modal-body">
+        <label class="field-label" for="url-input">Tautan langsung file <code>.epub</code></label>
+        <input type="url" id="url-input" class="text-input" placeholder="https://example.com/buku-saya.epub" required />
+
+        <details class="proxy-details">
+          <summary>Opsi Lanjutan: Proxy CORS (jika server sumber memblokir akses browser)</summary>
+          <label class="field-label" for="proxy-input">Prefix URL Proxy CORS (opsional)</label>
+          <input type="url" id="proxy-input" class="text-input" placeholder="https://proxy-anda.example.com/?url=" />
+          <p class="field-hint">Jika diisi, URL buku akan di-encode dan digabungkan setelah prefix ini.</p>
+        </details>
+
+        <div class="preset-section">
+          <span class="field-hint">Contoh tautan EPUB publik (membutuhkan server yang mendukung CORS):</span>
+          <div class="preset-chips">
+            <button type="button" class="preset-chip" data-url-preset="https://s3.amazonaws.com/moby-dick/moby-dick.epub">Moby Dick (Public Domain)</button>
+            <button type="button" class="preset-chip" data-url-preset="https://www.gutenberg.org/ebooks/1342.epub3.images">Pride &amp; Prejudice (Gutenberg)</button>
+          </div>
+        </div>
+
+        <div id="url-status" class="modal-status"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-url-modal>Batal</button>
+          <button type="submit" id="url-submit-btn" class="btn btn-primary">Unduh &amp; Buka Buku</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Highlight Note Modal -->
+  <div id="note-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="note-modal-title">Highlight &amp; Catatan</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-note-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <blockquote id="note-modal-quote" class="note-modal-quote"></blockquote>
+        <div class="note-color-row">
+          <span class="field-label">Warna sorotan:</span>
+          <div class="note-color-dots">
+            <button type="button" class="hl-dot hl-dot-yellow" data-note-color="yellow" aria-label="Kuning"></button>
+            <button type="button" class="hl-dot hl-dot-green" data-note-color="green" aria-label="Hijau"></button>
+            <button type="button" class="hl-dot hl-dot-blue" data-note-color="blue" aria-label="Biru"></button>
+            <button type="button" class="hl-dot hl-dot-pink" data-note-color="pink" aria-label="Merah Muda"></button>
+          </div>
+        </div>
+        <label class="field-label" for="note-textarea">Catatan Pribadi (opsional)</label>
+        <textarea id="note-textarea" class="textarea-input" rows="4" placeholder="Tulis pemikiran atau ringkasan singkat Anda tentang bagian ini..."></textarea>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" id="note-delete-btn" class="btn btn-danger-ghost" hidden>Hapus Highlight</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" data-close-note-modal>Batal</button>
+            <button type="button" id="note-save-btn" class="btn btn-primary">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Book Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="delete-modal-title">Hapus Buku?</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-delete-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">
+          Buku <strong id="delete-book-name"></strong> beserta seluruh bookmark dan catatannya akan dihapus permanen dari browser ini.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-delete-modal>Batal</button>
+          <button type="button" id="delete-confirm-btn" class="btn btn-danger">Hapus Permanen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

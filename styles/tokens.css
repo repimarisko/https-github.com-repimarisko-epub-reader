@@ -1,0 +1,193 @@
+/* Design Tokens & Color Themes for LuminaRead */
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  /* Typography */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-reader-serif: 'Newsreader', 'Charter', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-reader-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-reader-georgia: Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+  --font-reader-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --font-reader-accessible: 'Verdana', 'Trebuchet MS', 'Segoe UI', sans-serif;
+
+  /* Active Reader Defaults (overridden by JS) */
+  --reader-font-family: var(--font-reader-serif);
+  --reader-font-size: 19px;
+  --reader-line-height: 1.75;
+  --reader-page-width: 740px;
+  --reader-text-align: left;
+  --reader-letter-spacing: normal;
+
+  /* Light (Paper) Theme Default */
+  --bg-app: #f7f4ee;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #efeae0;
+  --bg-hover: #e8e1d5;
+  --bg-reader: #fbf9f5;
+
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+  --text-reader: #1f1d1a;
+
+  --border-color: #e5dfd3;
+  --border-strong: #d4cbb9;
+
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: rgba(180, 83, 9, 0.12);
+  --accent-text: #ffffff;
+
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+
+  /* Highlights */
+  --hl-yellow: rgba(250, 204, 21, 0.42);
+  --hl-green: rgba(74, 222, 128, 0.36);
+  --hl-blue: rgba(96, 165, 250, 0.36);
+  --hl-pink: rgba(244, 114, 182, 0.36);
+  --tts-highlight: rgba(217, 119, 6, 0.14);
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06);
+  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.09);
+  --shadow-lg: 0 18px 44px rgba(28, 25, 23, 0.16);
+  --shadow-book: 0 10px 22px rgba(28, 25, 23, 0.16), 0 2px 6px rgba(28, 25, 23, 0.1);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --topbar-h: 58px;
+  --footer-h: 48px;
+}
+
+/* Sepia (Warm Parchment) Theme */
+:root[data-theme="sepia"] {
+  --bg-app: #efe6d0;
+  --bg-surface: #f7f0df;
+  --bg-surface-elevated: #faf4e6;
+  --bg-subtle: #e5d8bc;
+  --bg-hover: #dcd0b4;
+  --bg-reader: #f5edd8;
+
+  --text-primary: #3b2f22;
+  --text-secondary: #685540;
+  --text-muted: #846f56;
+  --text-reader: #35291c;
+
+  --border-color: #ddd0b3;
+  --border-strong: #c8b693;
+
+  --accent: #9a4a12;
+  --accent-hover: #7c380a;
+  --accent-soft: rgba(154, 74, 18, 0.14);
+
+  --hl-yellow: rgba(234, 179, 8, 0.42);
+  --hl-green: rgba(34, 197, 94, 0.3);
+  --hl-blue: rgba(59, 130, 246, 0.28);
+  --hl-pink: rgba(236, 72, 153, 0.28);
+  --tts-highlight: rgba(154, 74, 18, 0.14);
+}
+
+/* Dark (Charcoal) Theme */
+:root[data-theme="dark"] {
+  --bg-app: #15171c;
+  --bg-surface: #1d2027;
+  --bg-surface-elevated: #252932;
+  --bg-subtle: #282c36;
+  --bg-hover: #323744;
+  --bg-reader: #191c22;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #a8b3c4;
+  --text-muted: #7c8799;
+  --text-reader: #e2e8f0;
+
+  --border-color: #2c313d;
+  --border-strong: #3e4556;
+
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-text: #111827;
+
+  --hl-yellow: rgba(250, 204, 21, 0.3);
+  --hl-green: rgba(74, 222, 128, 0.26);
+  --hl-blue: rgba(96, 165, 250, 0.3);
+  --hl-pink: rgba(244, 114, 182, 0.28);
+  --tts-highlight: rgba(245, 158, 11, 0.18);
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --shadow-book: 0 12px 28px rgba(0, 0, 0, 0.48);
+}
+
+/* Night (AMOLED Black) Theme */
+:root[data-theme="night"] {
+  --bg-app: #070709;
+  --bg-surface: #111115;
+  --bg-surface-elevated: #191920;
+  --bg-subtle: #1e1e26;
+  --bg-hover: #282833;
+  --bg-reader: #0a0a0d;
+
+  --text-primary: #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-reader: #d4d4d8;
+
+  --border-color: #22222b;
+  --border-strong: #333340;
+
+  --accent: #fbbf24;
+  --accent-hover: #f59e0b;
+  --accent-soft: rgba(251, 191, 36, 0.15);
+  --accent-text: #09090b;
+
+  --hl-yellow: rgba(250, 204, 21, 0.26);
+  --hl-green: rgba(74, 222, 128, 0.24);
+  --hl-blue: rgba(96, 165, 250, 0.28);
+  --hl-pink: rgba(244, 114, 182, 0.26);
+  --tts-highlight: rgba(251, 191, 36, 0.16);
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.75);
+  --shadow-book: 0 12px 28px rgba(0, 0, 0, 0.65);
+}
+
+/* Reader Font Families */
+:root[data-font="serif"] { --reader-font-family: var(--font-reader-serif); --reader-letter-spacing: normal; }
+:root[data-font="sans"] { --reader-font-family: var(--font-reader-sans); --reader-letter-spacing: normal; }
+:root[data-font="georgia"] { --reader-font-family: var(--font-reader-georgia); --reader-letter-spacing: normal; }
+:root[data-font="mono"] { --reader-font-family: var(--font-reader-mono); --reader-letter-spacing: -0.01em; }
+:root[data-font="accessible"] { --reader-font-family: var(--font-reader-accessible); --reader-letter-spacing: 0.03em; }
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-ui);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
