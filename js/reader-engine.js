@@ -5,7 +5,7 @@
  */
 
 import { getBookFile, updateBook } from './storage.js';
-import { parseEpub } from './epub-parser.js';
+import { parseBook } from './book-parser.js';
 import { createAnnotationsController } from './annotations.js';
 import { createSearchController } from './search.js';
 import { createTtsController } from './tts.js';
@@ -54,6 +54,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     layoutBtns: Array.from(document.querySelectorAll('[data-pref-layout]')),
     fontBtns: Array.from(document.querySelectorAll('[data-pref-font]')),
     alignBtns: Array.from(document.querySelectorAll('[data-pref-align]')),
+    comicDirBtns: Array.from(document.querySelectorAll('[data-pref-comic-dir]')),
     fontSizeDec: document.getElementById('font-size-dec'),
     fontSizeInc: document.getElementById('font-size-inc'),
     fontSizeVal: document.getElementById('font-size-val'),
@@ -77,6 +78,9 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   let flashTimer = null;
   let activeFlashMarks = [];
   let isTransitioning = false;
+  let comicRenderToken = 0;
+  let comicScrollObserver = null;
+  let comicVisiblePages = [0];
 
   // Sub-controllers
   const annotations = createAnnotationsController({
@@ -152,6 +156,25 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     showToast,
   });
 
+  function isComic() {
+    return Boolean(epubBook?.isComic);
+  }
+
+  function isComicRtl() {
+    return isComic() && prefs.comicDirection === 'rtl';
+  }
+
+  function isComicSpreadActive() {
+    return isComic() && prefs.layoutMode === 'paginated-2' && (els.viewport?.clientWidth || 0) >= 780;
+  }
+
+  function cleanupComicObservers() {
+    if (comicScrollObserver) {
+      comicScrollObserver.disconnect();
+      comicScrollObserver = null;
+    }
+  }
+
   function isPaginated() {
     return prefs.layoutMode === 'paginated-1' || prefs.layoutMode === 'paginated-2';
   }
@@ -166,11 +189,16 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     root.style.setProperty('--reader-page-width', `${prefs.pageWidth}px`);
     root.style.setProperty('--reader-text-align', prefs.textAlign || 'left');
 
+    if (els.view) {
+      els.view.classList.toggle('is-comic', isComic());
+    }
+
     // Sync settings UI controls
     els.themeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prefTheme === prefs.theme));
     els.layoutBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prefLayout === prefs.layoutMode));
     els.fontBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prefFont === prefs.fontFamily));
     els.alignBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prefAlign === prefs.textAlign));
+    els.comicDirBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prefComicDir === (prefs.comicDirection || 'ltr')));
     if (els.fontSizeVal) els.fontSizeVal.textContent = `${prefs.fontSize}px`;
     if (els.lineHeightRange) els.lineHeightRange.value = String(prefs.lineHeight);
     if (els.lineHeightVal) els.lineHeightVal.textContent = Number(prefs.lineHeight).toFixed(2);
@@ -183,10 +211,18 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       els.viewport.classList.toggle('is-scroll', !isPaginated());
     }
     if (els.scrollFooter) {
-      els.scrollFooter.hidden = isPaginated();
+      els.scrollFooter.hidden = isPaginated() || isComic();
     }
-    if (els.btnPrevPage) els.btnPrevPage.hidden = !isPaginated();
-    if (els.btnNextPage) els.btnNextPage.hidden = !isPaginated();
+    if (els.btnPrevPage) {
+      els.btnPrevPage.hidden = !isPaginated();
+      els.btnPrevPage.title = isComicRtl() ? 'Halaman berikutnya (←)' : 'Halaman sebelumnya (←)';
+      els.btnPrevPage.setAttribute('aria-label', isComicRtl() ? 'Halaman berikutnya' : 'Halaman sebelumnya');
+    }
+    if (els.btnNextPage) {
+      els.btnNextPage.hidden = !isPaginated();
+      els.btnNextPage.title = isComicRtl() ? 'Halaman sebelumnya (→)' : 'Halaman berikutnya (→)';
+      els.btnNextPage.setAttribute('aria-label', isComicRtl() ? 'Halaman sebelumnya' : 'Halaman berikutnya');
+    }
   }
 
   function updatePrefs(patch, relayout = true) {
@@ -196,7 +232,11 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     applyPreferencesToDom();
     if (relayout && epubBook && !els.view.hidden) {
       requestAnimationFrame(() => {
-        layoutContent(savedProgress);
+        if (isComic()) {
+          renderComicAt(currentChapter, { forceRebuild: true });
+        } else {
+          layoutContent(savedProgress);
+        }
       });
     }
   }
@@ -330,6 +370,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   }
 
   function getVisibleExcerpt() {
+    if (isComic()) return currentChapterTitle || `Halaman ${currentChapter + 1}`;
     if (!els.content) return '';
     const blocks = els.content.querySelectorAll('p, h1, h2, h3, blockquote, li');
     if (isPaginated()) {
@@ -354,6 +395,15 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   function computeOverallProgress() {
     if (!epubBook || epubBook.chapterCount === 0) return 0;
+
+    if (isComic()) {
+      const total = epubBook.pageCount || epubBook.chapterCount;
+      if (total <= 1) return 100;
+      const maxVisible = Math.max(...comicVisiblePages, currentChapter);
+      if (maxVisible >= total - 1) return 100;
+      return Math.min(99.9, Math.max(0, (currentChapter / (total - 1)) * 100));
+    }
+
     const weights = chapterWeights.length === epubBook.chapterCount
       ? chapterWeights
       : new Array(epubBook.chapterCount).fill(1);
@@ -379,7 +429,14 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     if (els.progressSlider) els.progressSlider.value = String(rounded);
 
     if (els.pageIndicator) {
-      if (isPaginated()) {
+      if (isComic()) {
+        const total = epubBook.pageCount || epubBook.chapterCount;
+        if (isPaginated() && comicVisiblePages.length === 2) {
+          els.pageIndicator.textContent = `Hal. ${comicVisiblePages[0] + 1}–${comicVisiblePages[1] + 1} / ${total}`;
+        } else {
+          els.pageIndicator.textContent = `Hal. ${currentChapter + 1} / ${total}`;
+        }
+      } else if (isPaginated()) {
         els.pageIndicator.textContent = `Hal. ${currentPage + 1} / ${totalPages} • Bab ${currentChapter + 1}/${epubBook?.chapterCount || 1}`;
       } else {
         els.pageIndicator.textContent = `Bab ${currentChapter + 1} / ${epubBook?.chapterCount || 1}`;
@@ -394,8 +451,197 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   function syncScrollProgress() {
     if (isPaginated()) return;
+    if (isComic()) {
+      syncComicScrollProgress();
+      return;
+    }
     const maxScroll = Math.max(0, els.viewport.scrollHeight - els.viewport.clientHeight);
     chapterProgress = maxScroll <= 0 ? 1 : Math.max(0, Math.min(1, els.viewport.scrollTop / maxScroll));
+    updateProgressUI();
+  }
+
+  function resetStageInlineStyles() {
+    els.stage.style.width = '';
+    els.stage.style.height = '';
+    els.content.style.width = '';
+    els.content.style.height = '';
+    els.content.style.columnWidth = '';
+    els.content.style.columnGap = '';
+  }
+
+  async function renderComicAt(pageIdx, { forceRebuild = false } = {}) {
+    if (!epubBook || !isComic()) return;
+    const total = epubBook.pageCount;
+    const clamped = Math.max(0, Math.min(total - 1, pageIdx));
+    const token = ++comicRenderToken;
+
+    currentChapter = clamped;
+    currentChapterTitle = epubBook.getChapterTitle(clamped);
+    chapterProgress = total <= 1 ? 1 : clamped / (total - 1);
+    if (els.chapterLabel) els.chapterLabel.textContent = currentChapterTitle;
+    if (els.bookStyle) els.bookStyle.textContent = '';
+
+    resetStageInlineStyles();
+
+    if (!isPaginated()) {
+      // Webtoon / Vertical continuous scroll mode
+      let listEl = !forceRebuild ? els.content.querySelector('.comic-scroll-list') : null;
+      if (!listEl) {
+        cleanupComicObservers();
+        els.content.innerHTML = '';
+        listEl = document.createElement('div');
+        listEl.className = 'comic-scroll-list';
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < total; i++) {
+          const slot = document.createElement('div');
+          slot.className = 'comic-scroll-page';
+          slot.dataset.comicPage = String(i);
+          slot.innerHTML = `<div class="comic-page-loading">Halaman ${i + 1}</div>`;
+          frag.appendChild(slot);
+        }
+        listEl.appendChild(frag);
+        els.content.appendChild(listEl);
+
+        const loadSlotImage = async (slot) => {
+          if (slot.dataset.loaded === '1' || slot.dataset.loading === '1') return;
+          slot.dataset.loading = '1';
+          const idx = Number(slot.dataset.comicPage);
+          const url = await epubBook.getPageUrl(idx);
+          if (!url || !els.content.contains(slot)) return;
+          const img = document.createElement('img');
+          img.className = 'comic-page-img';
+          img.src = url;
+          img.alt = `Halaman ${idx + 1}`;
+          img.draggable = false;
+          slot.innerHTML = '';
+          slot.appendChild(img);
+          slot.dataset.loaded = '1';
+          delete slot.dataset.loading;
+        };
+
+        comicScrollObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                loadSlotImage(entry.target);
+              }
+            }
+          },
+          { root: els.viewport, rootMargin: '900px 0px' }
+        );
+
+        listEl.querySelectorAll('.comic-scroll-page').forEach((slot) => {
+          comicScrollObserver.observe(slot);
+        });
+      }
+
+      comicVisiblePages = [clamped];
+      const targetSlot = listEl.querySelector(`.comic-scroll-page[data-comic-page="${clamped}"]`);
+      if (targetSlot) {
+        // Ensure target & neighbor pages load immediately
+        for (let k = Math.max(0, clamped - 1); k <= Math.min(total - 1, clamped + 2); k++) {
+          const s = listEl.querySelector(`.comic-scroll-page[data-comic-page="${k}"]`);
+          if (s && s.dataset.loaded !== '1') {
+            epubBook.getPageUrl(k).then((url) => {
+              if (!url || !els.content.contains(s) || s.dataset.loaded === '1') return;
+              const img = document.createElement('img');
+              img.className = 'comic-page-img';
+              img.src = url;
+              img.alt = `Halaman ${k + 1}`;
+              img.draggable = false;
+              s.innerHTML = '';
+              s.appendChild(img);
+              s.dataset.loaded = '1';
+            });
+          }
+        }
+        targetSlot.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }
+
+      highlightActiveToc(clamped);
+      updateProgressUI();
+      scheduleSaveProgress();
+      return;
+    }
+
+    // Paginated 1-page or 2-page spread mode
+    cleanupComicObservers();
+    const spread = isComicSpreadActive();
+    let indices;
+    if (spread && clamped > 0 && clamped + 1 < total) {
+      indices = [clamped, clamped + 1];
+    } else {
+      indices = [clamped];
+    }
+    comicVisiblePages = indices;
+
+    const stageClass = indices.length === 2
+      ? `comic-stage comic-spread${isComicRtl() ? ' is-rtl' : ''}`
+      : 'comic-stage comic-single';
+
+    els.content.innerHTML = `
+      <div class="${stageClass}">
+        ${indices.map((i) => `
+          <div class="comic-page-slot" data-comic-page="${i}">
+            <div class="comic-page-loading">Memuat halaman ${i + 1}...</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    highlightActiveToc(clamped);
+    updateProgressUI();
+    scheduleSaveProgress();
+
+    // Load visible page(s) in parallel
+    const urls = await Promise.all(indices.map((i) => epubBook.getPageUrl(i)));
+    if (token !== comicRenderToken || !epubBook) return;
+
+    indices.forEach((i, pos) => {
+      const slot = els.content.querySelector(`.comic-page-slot[data-comic-page="${i}"]`);
+      if (!slot) return;
+      if (urls[pos]) {
+        const img = document.createElement('img');
+        img.className = 'comic-page-img';
+        img.src = urls[pos];
+        img.alt = `Halaman ${i + 1}`;
+        img.draggable = false;
+        slot.innerHTML = '';
+        slot.appendChild(img);
+      } else {
+        slot.innerHTML = `<div class="comic-page-loading">Gagal memuat halaman ${i + 1}</div>`;
+      }
+    });
+
+    epubBook.preloadAround(indices[indices.length - 1], 2);
+  }
+
+  function syncComicScrollProgress() {
+    if (!isComic() || isPaginated()) return;
+    const slots = els.content.querySelectorAll('.comic-scroll-page');
+    if (!slots.length) return;
+
+    const vpRect = els.viewport.getBoundingClientRect();
+    const anchorY = vpRect.top + vpRect.height * 0.35;
+    let bestIdx = currentChapter;
+
+    for (const slot of slots) {
+      const r = slot.getBoundingClientRect();
+      if (r.top <= anchorY && r.bottom >= vpRect.top) {
+        bestIdx = Number(slot.dataset.comicPage);
+      }
+      if (r.top > anchorY) break;
+    }
+
+    if (bestIdx !== currentChapter) {
+      currentChapter = bestIdx;
+      comicVisiblePages = [bestIdx];
+      currentChapterTitle = epubBook.getChapterTitle(bestIdx);
+      chapterProgress = epubBook.pageCount <= 1 ? 1 : bestIdx / (epubBook.pageCount - 1);
+      if (els.chapterLabel) els.chapterLabel.textContent = currentChapterTitle;
+      highlightActiveToc(bestIdx);
+    }
     updateProgressUI();
   }
 
@@ -421,7 +667,12 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   }
 
   async function loadChapter(index, { progress = 0, hash = '', keepTtsPlaying = false } = {}) {
-    if (!epubBook || isTransitioning) return;
+    if (!epubBook) return;
+    if (isComic()) {
+      await renderComicAt(index);
+      return;
+    }
+    if (isTransitioning) return;
     const clamped = Math.max(0, Math.min(epubBook.chapterCount - 1, index));
     isTransitioning = true;
     annotations.hidePopover();
@@ -473,6 +724,18 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   async function nextPage() {
     if (!epubBook) return;
+    if (isComic()) {
+      const total = epubBook.pageCount;
+      const spread = isComicSpreadActive();
+      const step = spread && currentChapter > 0 ? 2 : 1;
+      const nextIdx = currentChapter + step;
+      if (nextIdx >= total) {
+        showToast('Anda sudah di halaman terakhir.', 'info');
+        return;
+      }
+      await renderComicAt(nextIdx);
+      return;
+    }
     if (isPaginated()) {
       if (currentPage < totalPages - 1) {
         currentPage++;
@@ -491,6 +754,15 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   async function prevPage() {
     if (!epubBook) return;
+    if (isComic()) {
+      if (currentChapter <= 0) return;
+      const spread = isComicSpreadActive();
+      const prevIdx = spread
+        ? (currentChapter <= 1 ? 0 : Math.max(1, currentChapter - 2))
+        : currentChapter - 1;
+      await renderComicAt(prevIdx);
+      return;
+    }
     if (isPaginated()) {
       if (currentPage > 0) {
         currentPage--;
@@ -503,6 +775,14 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     if (currentChapter > 0) {
       await loadChapter(currentChapter - 1, { progress: 1 });
     }
+  }
+
+  function navLeft() {
+    return isComicRtl() ? nextPage() : prevPage();
+  }
+
+  function navRight() {
+    return isComicRtl() ? prevPage() : nextPage();
   }
 
   function renderToc() {
@@ -651,16 +931,28 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       }
 
       if (epubBook) epubBook.destroy();
-      epubBook = await parseEpub(buffer, meta.title);
-      bookMeta = { ...meta };
+      cleanupComicObservers();
+      epubBook = await parseBook(buffer, meta.title, meta.format || '');
+      bookMeta = { ...meta, format: epubBook.format || meta.format || 'epub' };
       chapterWeights = new Array(epubBook.chapterCount).fill(1000);
+      comicVisiblePages = [0];
+
+      if (epubBook.isComic && epubBook.defaultDirection === 'rtl' && prefs.comicDirection !== 'rtl') {
+        prefs.comicDirection = 'rtl';
+        onPrefsChange({ comicDirection: 'rtl' });
+        showToast('Mode Manga (Kanan → Kiri) aktif otomatis.', 'info');
+      }
 
       if (els.title) els.title.textContent = epubBook.metadata.title;
       applyPreferencesToDom();
       renderToc();
       search.reset();
+      if (epubBook.isComic) {
+        switchSidebarTab('toc');
+        tts.hideBar();
+      }
       await annotations.loadForBook(bookMeta.id);
-      tts.refreshVoices();
+      if (!epubBook.isComic) tts.refreshVoices();
 
       // Switch view visible BEFORE measuring layout
       document.getElementById('library-view').hidden = true;
@@ -670,12 +962,14 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       const startProgress = Math.min(1, Math.max(0, bookMeta.chapterProgress || 0));
       await loadChapter(startChapter, { progress: startProgress });
 
-      // Compute accurate character weights in the background
-      epubBook.getChapterWeights().then((weights) => {
-        if (!epubBook) return;
-        chapterWeights = weights;
-        updateProgressUI();
-      });
+      // Compute accurate character weights in the background (EPUB only)
+      if (!epubBook.isComic) {
+        epubBook.getChapterWeights().then((weights) => {
+          if (!epubBook) return;
+          chapterWeights = weights;
+          updateProgressUI();
+        });
+      }
 
       return true;
     } catch (err) {
@@ -687,6 +981,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   async function closeBook() {
     await flushSaveProgress();
+    cleanupComicObservers();
     tts.hideBar();
     closeSidebar();
     closeSettings();
@@ -698,6 +993,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       epubBook = null;
     }
     bookMeta = null;
+    els.view?.classList.remove('is-comic');
     els.content.innerHTML = '';
     if (els.bookStyle) els.bookStyle.textContent = '';
 
@@ -708,8 +1004,8 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
 
   // Event bindings
   els.btnBack?.addEventListener('click', closeBook);
-  els.btnPrevPage?.addEventListener('click', prevPage);
-  els.btnNextPage?.addEventListener('click', nextPage);
+  els.btnPrevPage?.addEventListener('click', navLeft);
+  els.btnNextPage?.addEventListener('click', navRight);
   els.btnScrollPrev?.addEventListener('click', () => loadChapter(currentChapter - 1, { progress: 0 }));
   els.btnScrollNext?.addEventListener('click', () => loadChapter(currentChapter + 1, { progress: 0 }));
 
@@ -755,6 +1051,9 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   els.alignBtns.forEach((btn) => {
     btn.addEventListener('click', () => updatePrefs({ textAlign: btn.dataset.prefAlign }, true));
   });
+  els.comicDirBtns.forEach((btn) => {
+    btn.addEventListener('click', () => updatePrefs({ comicDirection: btn.dataset.prefComicDir }, true));
+  });
 
   els.fontSizeDec?.addEventListener('click', () => {
     updatePrefs({ fontSize: Math.max(14, (prefs.fontSize || 19) - 1) }, true);
@@ -785,6 +1084,11 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   els.progressSlider?.addEventListener('change', (e) => {
     if (!epubBook) return;
     const pct = Math.max(0, Math.min(100, Number(e.target.value))) / 100;
+    if (isComic()) {
+      const targetPage = Math.round(pct * Math.max(0, epubBook.pageCount - 1));
+      renderComicAt(targetPage);
+      return;
+    }
     const weights = chapterWeights.length === epubBook.chapterCount
       ? chapterWeights
       : new Array(epubBook.chapterCount).fill(1);
@@ -856,8 +1160,8 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     const dy = e.changedTouches[0].clientY - touchStartY;
     touchStartX = 0;
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0) nextPage();
-      else prevPage();
+      if (dx < 0) navRight();
+      else navLeft();
     }
   }, { passive: true });
 
@@ -865,7 +1169,10 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
   window.addEventListener('resize', () => {
     if (els.view.hidden || !epubBook) return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => layoutContent(chapterProgress), 120);
+    resizeTimer = setTimeout(() => {
+      if (isComic()) renderComicAt(currentChapter);
+      else layoutContent(chapterProgress);
+    }, 120);
   });
 
   // Apply initial theme/preferences immediately on load
@@ -876,8 +1183,16 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     closeBook,
     nextPage,
     prevPage,
+    navLeft,
+    navRight,
     toggleBookmark: () => annotations.toggleBookmark(),
-    openSearch: () => openSidebar('search'),
+    openSearch: () => {
+      if (isComic()) {
+        showToast('Pencarian teks tidak tersedia untuk komik gambar (CBZ).', 'info');
+        return;
+      }
+      openSidebar('search');
+    },
     closeOverlays: () => {
       closeSidebar();
       closeSettings();

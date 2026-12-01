@@ -5,7 +5,7 @@
  */
 
 import { listBooks, saveBook, deleteBook, generateId } from './storage.js';
-import { parseEpub } from './epub-parser.js';
+import { parseBook } from './book-parser.js';
 import { isZipBuffer } from './zip.js';
 import { buildSampleEpubBuffer } from './sample-book.js';
 
@@ -100,13 +100,14 @@ export function createLibraryController({ onOpenBook, showToast }) {
 
   async function importArrayBuffer(buffer, { fileName = 'Buku.epub', sourceUrl = '' } = {}) {
     if (!isZipBuffer(buffer)) {
-      throw new Error('File bukan arsip EPUB/ZIP yang valid.');
+      throw new Error('File bukan arsip EPUB atau CBZ yang valid.');
     }
 
-    const parsed = await parseEpub(buffer, fileName);
+    const parsed = await parseBook(buffer, fileName);
     const now = Date.now();
     const bookMeta = {
       id: generateId(),
+      format: parsed.format || 'epub',
       title: parsed.metadata.title,
       author: parsed.metadata.author,
       publisher: parsed.metadata.publisher,
@@ -128,12 +129,21 @@ export function createLibraryController({ onOpenBook, showToast }) {
     return bookMeta;
   }
 
-  async function importFiles(fileList) {
-    const files = Array.from(fileList || []).filter((f) =>
-      f.name.toLowerCase().endsWith('.epub') || f.type === 'application/epub+zip'
+  function isSupportedFile(file) {
+    const name = (file.name || '').toLowerCase();
+    return (
+      name.endsWith('.epub') ||
+      name.endsWith('.cbz') ||
+      file.type === 'application/epub+zip' ||
+      file.type === 'application/vnd.comicbook+zip' ||
+      file.type === 'application/x-cbz'
     );
+  }
+
+  async function importFiles(fileList) {
+    const files = Array.from(fileList || []).filter(isSupportedFile);
     if (files.length === 0) {
-      showToast('Pilih file berformat .epub.', 'warning');
+      showToast('Pilih file berformat .epub atau .cbz.', 'warning');
       return;
     }
 
@@ -203,7 +213,7 @@ export function createLibraryController({ onOpenBook, showToast }) {
     const proxyPrefix = els.proxyInput.value.trim();
 
     if (!rawUrl) {
-      setUrlStatus('Masukkan tautan URL file .epub terlebih dahulu.', 'error');
+      setUrlStatus('Masukkan tautan URL file .epub atau .cbz terlebih dahulu.', 'error');
       return;
     }
 
@@ -223,7 +233,7 @@ export function createLibraryController({ onOpenBook, showToast }) {
 
     els.urlSubmitBtn.disabled = true;
     els.urlSubmitBtn.textContent = 'Mengunduh...';
-    setUrlStatus('Sedang mengunduh file EPUB dari URL...', 'info');
+    setUrlStatus('Sedang mengunduh file EPUB / CBZ dari URL...', 'info');
 
     try {
       const res = await fetch(fetchUrl);
@@ -234,7 +244,7 @@ export function createLibraryController({ onOpenBook, showToast }) {
       const buffer = await res.arrayBuffer();
       if (!isZipBuffer(buffer)) {
         throw new Error(
-          'Tautan tersebut tidak mengembalikan file .epub langsung (kemungkinan halaman HTML atau butuh login).'
+          'Tautan tersebut tidak mengembalikan file .epub atau .cbz langsung (kemungkinan halaman HTML atau butuh login).'
         );
       }
 
@@ -349,6 +359,7 @@ export function createLibraryController({ onOpenBook, showToast }) {
     els.noMatch.hidden = true;
     els.grid.innerHTML = visible.map((book) => {
       const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+      const isCbz = book.format === 'cbz';
       const badgeLabel = pct >= 99 ? 'Selesai' : pct > 0 ? `${pct}%` : 'Baru';
       const badgeClass = pct >= 99 ? 'is-done' : pct > 0 ? 'is-reading' : 'is-new';
       const coverHtml = book.coverDataUrl
@@ -356,13 +367,14 @@ export function createLibraryController({ onOpenBook, showToast }) {
         : buildFallbackCoverHtml(book);
 
       return `
-        <article class="book-card" data-book-id="${escapeHtml(book.id)}" tabindex="0" role="button" aria-label="Buka buku ${escapeHtml(book.title)}">
+        <article class="book-card" data-book-id="${escapeHtml(book.id)}" tabindex="0" role="button" aria-label="Buka ${isCbz ? 'komik' : 'buku'} ${escapeHtml(book.title)}">
           <div class="book-cover-wrap">
             <div class="book-cover">
               ${coverHtml}
               <div class="book-spine-sheen"></div>
             </div>
             <span class="book-badge ${badgeClass}">${badgeLabel}</span>
+            ${isCbz ? '<span class="book-format-pill">CBZ</span>' : ''}
             <button type="button" class="book-delete-btn" data-delete-id="${escapeHtml(book.id)}" title="Hapus buku" aria-label="Hapus ${escapeHtml(book.title)}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
             </button>
@@ -371,7 +383,7 @@ export function createLibraryController({ onOpenBook, showToast }) {
             <h3 class="book-title" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
             <p class="book-author" title="${escapeHtml(book.author)}">${escapeHtml(book.author)}</p>
             <div class="book-meta-row">
-              <span>${book.chapterCount || 1} bab</span>
+              <span>${book.chapterCount || 1} ${isCbz ? 'hal.' : 'bab'}</span>
               <span>${formatFileSize(book.fileSize)}</span>
             </div>
             <div class="book-progress-track" aria-hidden="true">

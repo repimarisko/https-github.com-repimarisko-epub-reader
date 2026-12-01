@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LuminaRead — Baca Buku EPUB Online Gratis di Browser</title>
-  <meta name="description" content="LuminaRead adalah pembaca buku EPUB online gratis berbasis web. Baca file .epub dari komputer atau tautan URL langsung di browser dengan tema Terang/Sepia/Gelap, highlight, catatan, bookmark, pencarian teks, dan Text-to-Speech." />
-  <meta name="keywords" content="baca epub online, epub reader web, pembaca buku epub, buka file epub di browser, ebook reader indonesia, epub viewer gratis" />
+  <title>LuminaRead — Baca Buku EPUB &amp; Komik CBZ Online Gratis di Browser</title>
+  <meta name="description" content="LuminaRead adalah pembaca buku EPUB dan komik CBZ online gratis berbasis web. Baca file .epub dan .cbz dari komputer atau tautan URL langsung di browser dengan tema baca nyaman, mode manga/webtoon, highlight, catatan, bookmark, dan Text-to-Speech." />
+  <meta name="keywords" content="baca epub online, baca cbz online, epub reader web, cbz comic reader, pembaca buku epub, pembaca komik cbz, buka file epub di browser, ebook reader indonesia" />
   <meta name="author" content="LuminaRead" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#f7f4ee" />
@@ -16,13 +16,13 @@
   <meta property="og:url" content="https://luminaread-epub.vercel.app/" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:site_name" content="LuminaRead" />
-  <meta property="og:title" content="LuminaRead — Baca Buku EPUB Online Gratis di Browser" />
-  <meta property="og:description" content="Pembaca file .epub modern 100% di browser. Mendukung rak buku lokal, buka EPUB dari URL, tema baca nyaman, highlight & catatan, pencarian teks, dan Text-to-Speech." />
+  <meta property="og:title" content="LuminaRead — Baca Buku EPUB &amp; Komik CBZ Online Gratis di Browser" />
+  <meta property="og:description" content="Pembaca file .epub dan komik .cbz modern 100% di browser. Mendukung rak buku lokal, buka dari URL, mode 1/2 halaman &amp; webtoon, arah baca manga, highlight, dan Text-to-Speech." />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="LuminaRead — Baca Buku EPUB Online Gratis di Browser" />
-  <meta name="twitter:description" content="Baca file buku .epub dari komputer atau URL online langsung di browser tanpa instalasi." />
+  <meta name="twitter:title" content="LuminaRead — Baca Buku EPUB &amp; Komik CBZ Online Gratis di Browser" />
+  <meta name="twitter:description" content="Baca file buku .epub dan komik .cbz dari komputer atau URL online langsung di browser tanpa instalasi." />
 
   <!-- Structured Data (JSON-LD) for Search Engines -->
   <script type="application/ld+json">
@@ -30,9 +30,9 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "LuminaRead",
-    "alternateName": "LuminaRead EPUB Reader",
+    "alternateName": "LuminaRead EPUB & CBZ Reader",
     "url": "https://luminaread-epub.vercel.app/",
-    "description": "Aplikasi web gratis untuk membaca buku digital format EPUB 2 dan EPUB 3 dari file lokal maupun URL online langsung di browser.",
+    "description": "Aplikasi web gratis untuk membaca buku digital format EPUB 2/3 serta komik/manga format CBZ dari file lokal maupun URL online langsung di browser.",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Any",
     "inLanguage": "id",
@@ -43,13 +43,13 @@
       "priceCurrency": "IDR"
     },
     "featureList": [
-      "Membaca file EPUB 2 dan EPUB 3 langsung di browser",
-      "Membuka buku EPUB dari tautan URL online",
+      "Membaca file EPUB 2, EPUB 3, dan komik CBZ langsung di browser",
+      "Membuka buku EPUB dan komik CBZ dari tautan URL online",
       "Perpustakaan lokal tersimpan otomatis dengan IndexedDB",
+      "Mode komik/manga 1 halaman, 2 halaman spread, webtoon gulir, dan arah kanan-ke-kiri (RTL)",
       "Tema Terang, Sepia, Gelap, dan Malam",
-      "Mode 1 halaman, 2 halaman, dan gulir kontinyu",
       "Daftar isi, bookmark, highlight 4 warna, dan catatan pribadi",
-      "Pencarian teks penuh di seluruh bab",
+      "Pencarian teks penuh di seluruh bab EPUB",
       "Text-to-Speech (baca buku dengan suara browser)"
     ]
   }
@@ -74,7 +74,7 @@
           </div>
           <div>
             <h1 class="brand-name">LuminaRead</h1>
-            <p class="brand-tagline">Perpustakaan &amp; Pembaca EPUB Online</p>
+            <p class="brand-tagline">Perpustakaan &amp; Pembaca EPUB / CBZ Online</p>
           </div>
         </div>
 
@@ -89,12 +89,12 @@
           </button>
           <button type="button" id="btn-upload-book" class="btn btn-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>Buka File EPUB</span>
+            <span>Buka EPUB / CBZ</span>
           </button>
           <button type="button" id="btn-lib-theme" class="icon-btn" title="Ganti tema tampilan" aria-label="Ganti tema">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
           </button>
-          <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden />
+          <input type="file" id="file-input" accept=".epub,.cbz,application/epub+zip,application/vnd.comicbook+zip,application/x-cbz" multiple hidden />
         </div>
       </div>
     </header>
@@ -136,8 +136,8 @@
           </div>
           <h2>Rak Buku Anda Masih Kosong</h2>
           <p>
-            Seret &amp; lepaskan file <strong>.epub</strong> ke mana saja di halaman ini, pilih dari komputer,
-            buka dari tautan URL online, atau coba buku contoh bawaan sekarang.
+            Seret &amp; lepaskan file <strong>.epub</strong> atau komik <strong>.cbz</strong> ke mana saja di halaman ini,
+            pilih dari komputer, buka dari tautan URL online, atau coba buku contoh bawaan sekarang.
           </p>
           <div class="empty-actions">
             <button type="button" id="btn-sample-empty" class="btn btn-primary btn-lg">
@@ -145,17 +145,17 @@
               <span>Coba Buku Contoh</span>
             </button>
             <button type="button" id="btn-upload-empty" class="btn btn-secondary btn-lg">
-              <span>Pilih File .EPUB</span>
+              <span>Pilih File .EPUB / .CBZ</span>
             </button>
             <button type="button" id="btn-url-empty" class="btn btn-ghost btn-lg">
               <span>Buka dari URL Online</span>
             </button>
           </div>
           <div class="feature-highlights">
+            <span>EPUB &amp; Komik CBZ</span>
             <span>100% Privat di Browser</span>
             <span>Tema Terang / Sepia / Gelap</span>
-            <span>Highlight &amp; Catatan</span>
-            <span>Text-to-Speech</span>
+            <span>Highlight &amp; Text-to-Speech</span>
           </div>
         </div>
       </section>
@@ -178,9 +178,9 @@
     <footer class="lib-footer">
       <div class="lib-footer-inner">
         <p class="lib-footer-summary">
-          <strong>LuminaRead</strong> — Pembaca buku <strong>EPUB online</strong> gratis langsung di browser.
-          Mendukung file <code>.epub</code> lokal maupun tautan URL, tema baca Terang/Sepia/Gelap/Malam,
-          Daftar Isi, Bookmark, Highlight &amp; Catatan, Pencarian Teks, serta Text-to-Speech secara privat di perangkat Anda.
+          <strong>LuminaRead</strong> — Pembaca buku <strong>EPUB</strong> dan komik <strong>CBZ</strong> online gratis langsung di browser.
+          Mendukung file <code>.epub</code> &amp; <code>.cbz</code> lokal maupun tautan URL, tema baca Terang/Sepia/Gelap/Malam,
+          mode 1/2 halaman &amp; webtoon, arah baca manga, Daftar Isi, Bookmark, Highlight &amp; Catatan, Pencarian Teks, serta Text-to-Speech secara privat di perangkat Anda.
         </p>
       </div>
     </footer>
@@ -189,8 +189,8 @@
     <div id="drop-overlay" class="drop-overlay" hidden>
       <div class="drop-box">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <h3>Lepaskan File .EPUB di Sini</h3>
-        <p>Buku akan langsung diproses dan tersimpan di perpustakaan lokal Anda.</p>
+        <h3>Lepaskan File .EPUB atau .CBZ di Sini</h3>
+        <p>Buku atau komik akan langsung diproses dan tersimpan di perpustakaan lokal Anda.</p>
       </div>
     </div>
   </div>
@@ -216,7 +216,7 @@
         <button type="button" id="btn-bookmark" class="icon-btn" title="Tambah Bookmark (B)" aria-label="Bookmark">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
         </button>
-        <button type="button" id="btn-tts-toggle" class="icon-btn" title="Baca dengan Suara (Text-to-Speech)" aria-label="Text-to-Speech">
+        <button type="button" id="btn-tts-toggle" class="icon-btn" data-epub-only title="Baca dengan Suara (Text-to-Speech)" aria-label="Text-to-Speech">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
         <button type="button" id="btn-settings-toggle" class="icon-btn icon-btn-text" title="Pengaturan Tampilan (Tema, Font, Layout)" aria-label="Pengaturan Tampilan">
@@ -282,7 +282,15 @@
         </div>
       </div>
 
-      <div class="setting-group">
+      <div class="setting-group" data-comic-only>
+        <div class="setting-label">Arah Baca Komik</div>
+        <div class="segmented-control">
+          <button type="button" data-pref-comic-dir="ltr">Kiri → Kanan</button>
+          <button type="button" data-pref-comic-dir="rtl">Manga (Kanan → Kiri)</button>
+        </div>
+      </div>
+
+      <div class="setting-group" data-epub-only>
         <div class="setting-label">Jenis Huruf</div>
         <div class="font-grid">
           <button type="button" data-pref-font="serif">Serif</button>
@@ -293,7 +301,7 @@
         </div>
       </div>
 
-      <div class="setting-group setting-row">
+      <div class="setting-group setting-row" data-epub-only>
         <div class="setting-label">Ukuran Huruf</div>
         <div class="stepper">
           <button type="button" id="font-size-dec" aria-label="Perkecil huruf">A-</button>
@@ -302,7 +310,7 @@
         </div>
       </div>
 
-      <div class="setting-group">
+      <div class="setting-group" data-epub-only>
         <div class="setting-row">
           <label class="setting-label" for="line-height-range">Jarak Baris</label>
           <span id="line-height-val" class="setting-val">1.75</span>
@@ -318,7 +326,7 @@
         <input type="range" id="page-width-range" min="520" max="980" step="20" value="740" />
       </div>
 
-      <div class="setting-group">
+      <div class="setting-group" data-epub-only>
         <div class="setting-label">Perataan Teks</div>
         <div class="segmented-control">
           <button type="button" data-pref-align="left">Rata Kiri</button>
@@ -334,8 +342,8 @@
         <div class="sidebar-tabs" role="tablist">
           <button type="button" class="sidebar-tab is-active" data-sidebar-tab="toc" role="tab" aria-selected="true">Daftar Isi</button>
           <button type="button" class="sidebar-tab" data-sidebar-tab="bookmarks" role="tab" aria-selected="false">Bookmark <span id="bookmarks-count"></span></button>
-          <button type="button" class="sidebar-tab" data-sidebar-tab="highlights" role="tab" aria-selected="false">Catatan <span id="highlights-count"></span></button>
-          <button type="button" class="sidebar-tab" data-sidebar-tab="search" role="tab" aria-selected="false">Cari</button>
+          <button type="button" class="sidebar-tab" data-sidebar-tab="highlights" data-epub-only role="tab" aria-selected="false">Catatan <span id="highlights-count"></span></button>
+          <button type="button" class="sidebar-tab" data-sidebar-tab="search" data-epub-only role="tab" aria-selected="false">Cari</button>
         </div>
         <button type="button" id="btn-sidebar-close" class="icon-btn icon-btn-sm" aria-label="Tutup panel">&times;</button>
       </div>
@@ -412,12 +420,12 @@
   <div id="url-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="url-modal-title">Buka EPUB dari URL Online</h2>
+        <h2 id="url-modal-title">Buka EPUB / CBZ dari URL Online</h2>
         <button type="button" class="icon-btn icon-btn-sm" data-close-url-modal aria-label="Tutup">&times;</button>
       </div>
       <form id="url-form" class="modal-body">
-        <label class="field-label" for="url-input">Tautan langsung file <code>.epub</code></label>
-        <input type="url" id="url-input" class="text-input" placeholder="https://example.com/buku-saya.epub" required />
+        <label class="field-label" for="url-input">Tautan langsung file <code>.epub</code> atau <code>.cbz</code></label>
+        <input type="url" id="url-input" class="text-input" placeholder="https://example.com/buku-atau-komik.cbz" required />
 
         <details class="proxy-details">
           <summary>Opsi Lanjutan: Proxy CORS (jika server sumber memblokir akses browser)</summary>

@@ -15,6 +15,7 @@ export const DEFAULT_PREFS = {
   layoutMode: 'paginated-1', // paginated-1 | paginated-2 | scroll
   pageWidth: 740,          // px max width for scroll / 1-col
   textAlign: 'left',       // left | justify
+  comicDirection: 'ltr',   // ltr | rtl (Manga right-to-left)
   ttsRate: 1.0,            // 0.6 - 2.0
   ttsVoiceURI: '',
 };

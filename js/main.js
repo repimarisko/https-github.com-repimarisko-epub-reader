@@ -85,10 +85,12 @@ async function init() {
 
     if (e.key === 'ArrowRight' || e.key === 'PageDown') {
       e.preventDefault();
-      reader.nextPage();
+      if (e.key === 'ArrowRight') reader.navRight();
+      else reader.nextPage();
     } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
       e.preventDefault();
-      reader.prevPage();
+      if (e.key === 'ArrowLeft') reader.navLeft();
+      else reader.prevPage();
     } else if (e.key === ' ') {
       // In paginated mode, Space turns page; in scroll mode let browser scroll naturally
       if (prefs.layoutMode !== 'scroll') {

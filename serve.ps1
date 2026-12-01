@@ -22,7 +22,10 @@ $mimeTypes = @{
     '.ico'  = 'image/x-icon'
     '.woff' = 'font/woff'
     '.woff2'= 'font/woff2'
+    '.txt'  = 'text/plain; charset=utf-8'
+    '.xml'  = 'application/xml; charset=utf-8'
     '.epub' = 'application/epub+zip'
+    '.cbz'  = 'application/vnd.comicbook+zip'
 }
 
 $listener = New-Object System.Net.HttpListener

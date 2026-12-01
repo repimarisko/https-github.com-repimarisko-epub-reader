@@ -10,6 +10,14 @@
   overflow: hidden;
 }
 
+.reader-view.is-comic [data-epub-only] {
+  display: none !important;
+}
+
+.reader-view:not(.is-comic) [data-comic-only] {
+  display: none !important;
+}
+
 /* ---------- Reader Topbar ---------- */
 .reader-topbar {
   height: var(--topbar-h);
@@ -174,6 +182,113 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* ---------- Comic / CBZ Viewport ---------- */
+.reader-view.is-comic .reader-viewport.is-paginated .reader-stage {
+  width: 100%;
+  height: 100%;
+  padding: 12px 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reader-view.is-comic .reader-viewport.is-paginated .epub-chapter-body {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.comic-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.comic-stage.comic-spread.is-rtl {
+  flex-direction: row-reverse;
+}
+
+.comic-page-slot {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.comic-single .comic-page-slot {
+  max-width: 100%;
+}
+
+.comic-spread .comic-page-slot {
+  flex: 1 1 50%;
+  max-width: 50%;
+}
+
+.comic-stage .comic-page-img {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain;
+  margin: 0 !important;
+  border-radius: 4px;
+  box-shadow: var(--shadow-md);
+  user-select: none;
+}
+
+.reader-view.is-comic .reader-viewport.is-scroll {
+  padding: 14px 12px 48px;
+}
+
+.reader-view.is-comic .reader-viewport.is-scroll .reader-stage {
+  max-width: min(100%, var(--reader-page-width));
+}
+
+.comic-scroll-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.comic-scroll-page {
+  width: 100%;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.comic-scroll-page .comic-page-img {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  border-radius: 3px;
+  user-select: none;
+}
+
+.comic-page-loading {
+  padding: 40px 24px;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .reader-view.is-comic .reader-viewport.is-paginated .reader-stage {
+    padding: 8px 10px;
+  }
 }
 
 /* Page Navigation Arrows */

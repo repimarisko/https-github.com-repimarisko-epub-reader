@@ -601,6 +601,8 @@ export async function parseEpub(arrayBuffer, fallbackTitle = 'Buku Tanpa Judul')
   }
 
   return {
+    format: 'epub',
+    isComic: false,
     metadata,
     coverDataUrl,
     toc,
