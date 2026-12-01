@@ -224,12 +224,16 @@ export async function parseCbz(arrayBuffer, fallbackTitle = 'Komik Tanpa Judul')
     }
   }
 
-  // 5. Lazy Blob URL cache & preloading
+  // 5. Lazy Blob URL cache & true pre-rendering (decoded Image cache)
   const blobUrlCache = new Map();
   const pendingLoads = new Map();
+  const readyImages = new Map();
+  const pendingImages = new Map();
+  let preRenderSession = 0;
+  let isDestroyed = false;
 
   async function getPageUrl(index) {
-    if (index < 0 || index >= pageEntries.length) return '';
+    if (isDestroyed || index < 0 || index >= pageEntries.length) return '';
     if (blobUrlCache.has(index)) return blobUrlCache.get(index);
     if (pendingLoads.has(index)) return pendingLoads.get(index);
 
@@ -237,7 +241,10 @@ export async function parseCbz(arrayBuffer, fallbackTitle = 'Komik Tanpa Judul')
       const path = pageEntries[index];
       const mime = guessImageMime(path);
       const blob = await zip.getBlob(path, mime);
-      if (!blob) return '';
+      if (!blob || isDestroyed) {
+        pendingLoads.delete(index);
+        return '';
+      }
       const url = URL.createObjectURL(blob);
       blobUrlCache.set(index, url);
       pendingLoads.delete(index);
@@ -248,11 +255,100 @@ export async function parseCbz(arrayBuffer, fallbackTitle = 'Komik Tanpa Judul')
     return promise;
   }
 
-  function preloadAround(index, radius = 2) {
-    for (let d = 1; d <= radius; d++) {
-      if (index + d < pageEntries.length) getPageUrl(index + d).catch(() => {});
-      if (index - d >= 0) getPageUrl(index - d).catch(() => {});
+  function getReadyImage(index) {
+    return readyImages.get(index) || null;
+  }
+
+  async function getPreRenderedImage(index) {
+    if (isDestroyed || index < 0 || index >= pageEntries.length) return null;
+    if (readyImages.has(index)) return readyImages.get(index);
+    if (pendingImages.has(index)) return pendingImages.get(index);
+
+    const promise = (async () => {
+      try {
+        const url = await getPageUrl(index);
+        if (!url || isDestroyed) return null;
+
+        const img = new Image();
+        img.className = 'comic-page-img';
+        img.alt = `Halaman ${index + 1}`;
+        img.draggable = false;
+        img.decoding = 'async';
+        img.src = url;
+
+        if (typeof img.decode === 'function') {
+          try {
+            await img.decode();
+          } catch {
+            if (!img.complete) {
+              await new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              });
+            }
+          }
+        } else if (!img.complete) {
+          await new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+        }
+
+        if (isDestroyed) return null;
+        readyImages.set(index, img);
+        return img;
+      } finally {
+        pendingImages.delete(index);
+      }
+    })();
+
+    pendingImages.set(index, promise);
+    return promise;
+  }
+
+  /**
+   * Pre-render and decode the next N slides ahead (and 1 slide behind) in priority order.
+   * Evicts decoded bitmaps far from the current page to keep memory bounded.
+   */
+  function preRenderSlides(
+    anchorIndex,
+    { forwardSlides = 3, backwardSlides = 1, pagesPerSlide = 1, backwardAnchor = anchorIndex } = {}
+  ) {
+    if (isDestroyed) return;
+    const session = ++preRenderSession;
+    const forwardCount = forwardSlides * pagesPerSlide;
+    const backwardCount = backwardSlides * pagesPerSlide;
+
+    const queue = [];
+    for (let d = 1; d <= forwardCount; d++) {
+      const idx = anchorIndex + d;
+      if (idx < pageEntries.length) queue.push(idx);
     }
+    for (let d = 1; d <= backwardCount; d++) {
+      const idx = backwardAnchor - d;
+      if (idx >= 0) queue.push(idx);
+    }
+
+    // Evict decoded bitmaps outside sliding window (keep Blob URLs for quick re-decode)
+    const keepRadius = Math.max(12, forwardCount + backwardCount + 6);
+    for (const key of Array.from(readyImages.keys())) {
+      if (Math.abs(key - anchorIndex) > keepRadius) {
+        readyImages.delete(key);
+      }
+    }
+
+    (async () => {
+      for (const idx of queue) {
+        if (isDestroyed || session !== preRenderSession) return;
+        if (!readyImages.has(idx)) {
+          await getPreRenderedImage(idx);
+        }
+      }
+    })();
+  }
+
+  function preloadAround(index, radius = 3) {
+    preRenderSlides(index, { forwardSlides: radius, backwardSlides: 1, pagesPerSlide: 1 });
   }
 
   function getChapterTitle(index) {
@@ -266,11 +362,15 @@ export async function parseCbz(arrayBuffer, fallbackTitle = 'Komik Tanpa Judul')
   }
 
   function destroy() {
+    isDestroyed = true;
+    preRenderSession++;
     for (const url of blobUrlCache.values()) {
       URL.revokeObjectURL(url);
     }
     blobUrlCache.clear();
     pendingLoads.clear();
+    readyImages.clear();
+    pendingImages.clear();
   }
 
   return {
@@ -286,6 +386,9 @@ export async function parseCbz(arrayBuffer, fallbackTitle = 'Komik Tanpa Judul')
     pageCount: pageEntries.length,
     getChapterTitle,
     getPageUrl,
+    getReadyImage,
+    getPreRenderedImage,
+    preRenderSlides,
     preloadAround,
     getChapter: async (idx) => ({
       index: idx,

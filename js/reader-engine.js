@@ -469,6 +469,34 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     els.content.style.columnGap = '';
   }
 
+  async function loadComicScrollSlot(slot) {
+    if (!epubBook || !isComic() || !slot) return;
+    if (slot.dataset.loaded === '1' || slot.dataset.loading === '1') return;
+    slot.dataset.loading = '1';
+    const idx = Number(slot.dataset.comicPage);
+    const ready = epubBook.getReadyImage(idx) || await epubBook.getPreRenderedImage(idx);
+    if (!ready || !els.content.contains(slot)) {
+      delete slot.dataset.loading;
+      return;
+    }
+    slot.replaceChildren(ready.cloneNode(false));
+    slot.dataset.loaded = '1';
+    delete slot.dataset.loading;
+  }
+
+  function warmComicScrollAhead(listEl, centerIdx) {
+    if (!epubBook || !isComic() || !listEl) return;
+    const total = epubBook.pageCount;
+    // Eagerly pre-render current + next 3 slides (+ 1 behind) into scroll DOM
+    for (let k = Math.max(0, centerIdx - 1); k <= Math.min(total - 1, centerIdx + 3); k++) {
+      const slot = listEl.querySelector(`.comic-scroll-page[data-comic-page="${k}"]`);
+      if (slot && slot.dataset.loaded !== '1') {
+        loadComicScrollSlot(slot);
+      }
+    }
+    epubBook.preRenderSlides(centerIdx, { forwardSlides: 3, backwardSlides: 1, pagesPerSlide: 1 });
+  }
+
   async function renderComicAt(pageIdx, { forceRebuild = false } = {}) {
     if (!epubBook || !isComic()) return;
     const total = epubBook.pageCount;
@@ -503,32 +531,15 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
         listEl.appendChild(frag);
         els.content.appendChild(listEl);
 
-        const loadSlotImage = async (slot) => {
-          if (slot.dataset.loaded === '1' || slot.dataset.loading === '1') return;
-          slot.dataset.loading = '1';
-          const idx = Number(slot.dataset.comicPage);
-          const url = await epubBook.getPageUrl(idx);
-          if (!url || !els.content.contains(slot)) return;
-          const img = document.createElement('img');
-          img.className = 'comic-page-img';
-          img.src = url;
-          img.alt = `Halaman ${idx + 1}`;
-          img.draggable = false;
-          slot.innerHTML = '';
-          slot.appendChild(img);
-          slot.dataset.loaded = '1';
-          delete slot.dataset.loading;
-        };
-
         comicScrollObserver = new IntersectionObserver(
           (entries) => {
             for (const entry of entries) {
               if (entry.isIntersecting) {
-                loadSlotImage(entry.target);
+                loadComicScrollSlot(entry.target);
               }
             }
           },
-          { root: els.viewport, rootMargin: '900px 0px' }
+          { root: els.viewport, rootMargin: '1200px 0px' }
         );
 
         listEl.querySelectorAll('.comic-scroll-page').forEach((slot) => {
@@ -539,23 +550,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       comicVisiblePages = [clamped];
       const targetSlot = listEl.querySelector(`.comic-scroll-page[data-comic-page="${clamped}"]`);
       if (targetSlot) {
-        // Ensure target & neighbor pages load immediately
-        for (let k = Math.max(0, clamped - 1); k <= Math.min(total - 1, clamped + 2); k++) {
-          const s = listEl.querySelector(`.comic-scroll-page[data-comic-page="${k}"]`);
-          if (s && s.dataset.loaded !== '1') {
-            epubBook.getPageUrl(k).then((url) => {
-              if (!url || !els.content.contains(s) || s.dataset.loaded === '1') return;
-              const img = document.createElement('img');
-              img.className = 'comic-page-img';
-              img.src = url;
-              img.alt = `Halaman ${k + 1}`;
-              img.draggable = false;
-              s.innerHTML = '';
-              s.appendChild(img);
-              s.dataset.loaded = '1';
-            });
-          }
-        }
+        warmComicScrollAhead(listEl, clamped);
         targetSlot.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
 
@@ -580,6 +575,38 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       ? `comic-stage comic-spread${isComicRtl() ? ' is-rtl' : ''}`
       : 'comic-stage comic-single';
 
+    // Zero-flicker fast path: if all pages for this slide are already pre-rendered & decoded,
+    // swap the stage synchronously in a single frame with zero loading flash.
+    const readyList = indices.map((i) => epubBook.getReadyImage(i));
+    const allReady = readyList.every(Boolean);
+
+    if (allReady) {
+      const stageEl = document.createElement('div');
+      stageEl.className = stageClass;
+      indices.forEach((i, pos) => {
+        const slot = document.createElement('div');
+        slot.className = 'comic-page-slot';
+        slot.dataset.comicPage = String(i);
+        slot.appendChild(readyList[pos].cloneNode(false));
+        stageEl.appendChild(slot);
+      });
+      els.content.replaceChildren(stageEl);
+
+      highlightActiveToc(clamped);
+      updateProgressUI();
+      scheduleSaveProgress();
+
+      // Pre-render & decode the next 3 slides ahead (+ 1 slide behind)
+      epubBook.preRenderSlides(indices[indices.length - 1], {
+        forwardSlides: 3,
+        backwardSlides: 1,
+        pagesPerSlide: spread ? 2 : 1,
+        backwardAnchor: indices[0],
+      });
+      return;
+    }
+
+    // Cold path (e.g. initial open or jumping far via scrubber)
     els.content.innerHTML = `
       <div class="${stageClass}">
         ${indices.map((i) => `
@@ -594,32 +621,32 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
     updateProgressUI();
     scheduleSaveProgress();
 
-    // Load visible page(s) in parallel
-    const urls = await Promise.all(indices.map((i) => epubBook.getPageUrl(i)));
+    const imgs = await Promise.all(indices.map((i) => epubBook.getPreRenderedImage(i)));
     if (token !== comicRenderToken || !epubBook) return;
 
     indices.forEach((i, pos) => {
       const slot = els.content.querySelector(`.comic-page-slot[data-comic-page="${i}"]`);
       if (!slot) return;
-      if (urls[pos]) {
-        const img = document.createElement('img');
-        img.className = 'comic-page-img';
-        img.src = urls[pos];
-        img.alt = `Halaman ${i + 1}`;
-        img.draggable = false;
-        slot.innerHTML = '';
-        slot.appendChild(img);
+      if (imgs[pos]) {
+        slot.replaceChildren(imgs[pos].cloneNode(false));
       } else {
         slot.innerHTML = `<div class="comic-page-loading">Gagal memuat halaman ${i + 1}</div>`;
       }
     });
 
-    epubBook.preloadAround(indices[indices.length - 1], 2);
+    // Pre-render & decode the next 3 slides ahead (+ 1 slide behind)
+    epubBook.preRenderSlides(indices[indices.length - 1], {
+      forwardSlides: 3,
+      backwardSlides: 1,
+      pagesPerSlide: spread ? 2 : 1,
+      backwardAnchor: indices[0],
+    });
   }
 
   function syncComicScrollProgress() {
     if (!isComic() || isPaginated()) return;
-    const slots = els.content.querySelectorAll('.comic-scroll-page');
+    const listEl = els.content.querySelector('.comic-scroll-list');
+    const slots = listEl ? listEl.querySelectorAll('.comic-scroll-page') : [];
     if (!slots.length) return;
 
     const vpRect = els.viewport.getBoundingClientRect();
@@ -641,6 +668,7 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       chapterProgress = epubBook.pageCount <= 1 ? 1 : bestIdx / (epubBook.pageCount - 1);
       if (els.chapterLabel) els.chapterLabel.textContent = currentChapterTitle;
       highlightActiveToc(bestIdx);
+      warmComicScrollAhead(listEl, bestIdx);
     }
     updateProgressUI();
   }
@@ -714,6 +742,20 @@ export function createReaderEngine({ prefs, onPrefsChange, showToast, onBackToLi
       tts.onChapterChanged(keepTtsPlaying);
       updateProgressUI();
       scheduleSaveProgress();
+
+      // Pre-warm the next 3 EPUB chapters in the background for instant chapter turns
+      const activeBook = epubBook;
+      setTimeout(async () => {
+        for (let step = 1; step <= 3; step++) {
+          const nextCh = clamped + step;
+          if (!epubBook || epubBook !== activeBook || nextCh >= activeBook.chapterCount) break;
+          try {
+            await activeBook.getChapter(nextCh);
+          } catch {
+            break;
+          }
+        }
+      }, 150);
     } catch (err) {
       console.error('Gagal memuat bab:', err);
       showToast(`Gagal memuat bab: ${err.message}`, 'error');
